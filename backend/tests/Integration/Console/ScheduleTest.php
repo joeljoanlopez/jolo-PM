@@ -20,6 +20,15 @@ final class ScheduleTest extends IntegrationTestCase
         $this->assertTrue($sync->withoutOverlapping);
     }
 
+    public function test_projects_queued_by_the_webhook_are_synced_every_five_seconds_without_overlapping(): void
+    {
+        $sync = $this->event('projects:sync-pending');
+
+        $this->assertSame('* * * * *', $sync->expression);
+        $this->assertSame(5, $sync->repeatSeconds);
+        $this->assertTrue($sync->withoutOverlapping);
+    }
+
     public function test_the_blob_cache_is_pruned_daily(): void
     {
         $this->assertSame('0 0 * * *', $this->event('blobs:prune')->expression);
@@ -43,9 +52,11 @@ final class ScheduleTest extends IntegrationTestCase
 
     private function event(string $command): Event
     {
+        // Nombre exacto: `projects:sync` no debe casar con `projects:sync-pending`.
+        $pattern = '/artisan\'? ' . preg_quote($command, '/') . '(\s|$)/';
         $events = array_filter(
             $this->app->make(Schedule::class)->events(),
-            fn (Event $e) => str_contains((string) $e->command, $command),
+            fn (Event $e) => preg_match($pattern, (string) $e->command) === 1,
         );
         $this->assertCount(1, $events, "$command debería programarse una vez");
 

@@ -6,6 +6,7 @@ return [
     'duplicate_project' => 'The repository :repository is already being tracked.',
     'project_not_found' => 'Project :id does not exist.',
     'route_not_found' => 'Route not found.',
+    'webhook_invalid_signature' => 'Missing or invalid webhook signature.',
     'repository_not_accessible' => 'GitHub cannot find :resource or the token has no access to it.',
     'missing_token' => 'GITHUB_TOKEN is missing: set it in the server .env file.',
     'connection_failed' => 'Cannot connect to GitHub: :detail',

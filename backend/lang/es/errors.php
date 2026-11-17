@@ -7,6 +7,7 @@ return [
     'duplicate_project' => 'El repositorio :repository ya está dado de alta.',
     'project_not_found' => 'No existe el proyecto :id.',
     'route_not_found' => 'Ruta no encontrada.',
+    'webhook_invalid_signature' => 'Falta la firma del webhook o no es válida.',
     'repository_not_accessible' => 'GitHub no encuentra :resource o el token no tiene acceso.',
     'missing_token' => 'Falta GITHUB_TOKEN: configúralo en el .env del servidor.',
     'connection_failed' => 'No se puede conectar con GitHub: :detail',

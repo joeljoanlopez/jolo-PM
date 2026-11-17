@@ -23,6 +23,9 @@ final class FakeSourceHost implements SourceHost
     /** @var list<string> */
     public array $blobRequests = [];
 
+    /** Cuántas veces se ha listado el árbol: una por sincronización. */
+    public int $treeRequests = 0;
+
     public function repository(string $owner, string $name): RepositoryInfo
     {
         if ("$owner/$name" !== 'o/r') {
@@ -39,6 +42,8 @@ final class FakeSourceHost implements SourceHost
 
     public function markdownFiles(string $owner, string $name, string $branch): array
     {
+        $this->treeRequests++;
+
         return array_map(fn ($path) => new FileRef($path, sha1($this->files[$path])), array_keys($this->files));
     }
 
