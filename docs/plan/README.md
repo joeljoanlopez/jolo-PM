@@ -18,10 +18,12 @@ Este plan se sigue a sí mismo: jolo-PM está dado de alta en jolo-PM con la rut
 
 | Columna | Cuándo |
 | --- | --- |
-| Por hacer | ninguna casilla marcada en la rama principal |
-| En curso | alguna marcada, no todas |
-| En revisión | una PR abierta contra la rama principal marca alguna casilla del fichero |
+| Por hacer | ninguna casilla marcada en la rama principal ni en ramas recientes |
+| En curso | alguna marcada, no todas; o alguna marcada en una rama reciente sin PR |
+| En revisión | una PR abierta contra la rama principal marca alguna casilla del fichero, o lo crea |
 | Hecho | todas marcadas en la rama principal |
+
+Las casillas que una PR añade se ven como nuevas pero no cuentan hasta el merge.
 
 ## Épicas
 
@@ -39,7 +41,7 @@ Este plan se sigue a sí mismo: jolo-PM está dado de alta en jolo-PM con la rut
 | E09.1 | ↳ [Webhook de GitHub](E09.1-webhook-github.md) | Backlog |
 | E09.2 | ↳ [Tarjeta por sección](E09.2-tarjeta-por-seccion.md) | Dominio |
 | E09.3 | ↳ [Historial de progreso](E09.3-historial-progreso.md) | Backlog |
-| E09.4 | ↳ [Trabajo fuera de la rama principal](E09.4-trabajo-fuera-de-main.md) | Backlog |
+| E09.4 | ↳ [Trabajo fuera de la rama principal](E09.4-trabajo-fuera-de-main.md) | Dominio |
 | E09.5 | ↳ [Varios tokens de GitHub](E09.5-varios-tokens.md) | Backlog |
 | E09.6 | ↳ [Passkeys (WebAuthn)](E09.6-passkeys.md) | Backlog |
 | E09.7 | ↳ [Widget para Glance](E09.7-widget-glance.md) | Integración |

@@ -26,6 +26,11 @@ const es = {
     draft: "borrador",
     syncedAgo: (ago: string) => `Sincronizado ${ago}`,
     inReview: (n: number) => `${n} en revisión`,
+    inBranch: (n: number) => `${n} en ramas`,
+    newBadge: "nueva",
+    newTasks: (n: number) => `+${n} ${n === 1 ? "nueva" : "nuevas"}`,
+    newTasksHint: "Añadidas en una PR: no cuentan hasta que se fusiona.",
+    newCardHint: "Fichero nuevo en una PR: no cuenta hasta que se fusiona.",
     progressLabel: (done: number, total: number, review: number) => `${done} de ${total} hechas, ${review} en revisión`,
   },
   projects: {
@@ -71,7 +76,9 @@ const es = {
   task: {
     done: "Hecha",
     review: "En revisión",
+    branch: "En curso en una rama",
     pending: "Pendiente",
+    inBranch: (branch: string) => `En curso en la rama ${branch}`,
   },
   auth: {
     signInTitle: "Iniciar sesión",
@@ -147,6 +154,11 @@ const en: Messages = {
     draft: "draft",
     syncedAgo: (ago) => `Synced ${ago}`,
     inReview: (n) => `${n} in review`,
+    inBranch: (n) => `${n} on branches`,
+    newBadge: "new",
+    newTasks: (n) => `+${n} new`,
+    newTasksHint: "Added in a PR: they don't count until it is merged.",
+    newCardHint: "New file in a PR: it doesn't count until it is merged.",
     progressLabel: (done, total, review) => `${done} of ${total} done, ${review} in review`,
   },
   projects: {
@@ -192,7 +204,9 @@ const en: Messages = {
   task: {
     done: "Done",
     review: "In review",
+    branch: "In progress on a branch",
     pending: "Pending",
+    inBranch: (branch) => `In progress on branch ${branch}`,
   },
   auth: {
     signInTitle: "Sign in",

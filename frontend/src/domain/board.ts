@@ -58,3 +58,25 @@ export function cardKey(card: Card): string {
 export function fileUrl(card: Card): string {
   return card.url.replace(/#.*$/, "");
 }
+
+/** Tareas que añaden las PRs: se enseñan pero no cuentan en el progreso. */
+export function newTaskCount(card: Card): number {
+  return card.tasks.filter((t) => t.new).length;
+}
+
+/** Página de la rama en GitHub. Cada segmento se codifica; las barras se quedan. */
+export function branchUrl(repositoryUrl: string, branch: string): string {
+  return `${repositoryUrl}/tree/${branch.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/**
+ * Enlace de una tarea: su línea en la rama principal o, si es nueva, los
+ * cambios de la PR que la añade (en la principal aún no existe).
+ */
+export function taskUrl(card: Card, task: BoardTask): string {
+  if (task.new) {
+    const pr = card.pullRequests.find((p) => task.prs.includes(p.number));
+    if (pr) return `${pr.url}/files`;
+  }
+  return `${fileUrl(card)}#L${task.line}`;
+}

@@ -13,6 +13,15 @@ return [
         'cron' => env('SYNC_CRON', '*/5 * * * *'),
     ],
 
+    'branches' => [
+        // Ramas sin PR que se miran: las que tienen commits en estos días
+        // (0 = no mirar ramas)...
+        'lookback_days' => (int) env('BRANCH_LOOKBACK_DAYS', 14),
+        // ...y como mucho tantas por proyecto, las más recientes. Cada una
+        // cuesta una petición a GitHub por sincronización.
+        'limit' => (int) env('BRANCH_LIMIT', 10),
+    ],
+
     'auth' => [
         // Intentos fallidos por IP (login, segundo factor, código de
         // configuración) antes de responder 429, y ventana en segundos.

@@ -37,6 +37,9 @@ return [
         'blob' => 'el fichero :sha de :repository',
         'pulls' => 'las PRs de :repository',
         'pull' => 'la PR #:number de :repository',
+        'branches' => 'las ramas de :repository',
+        'commit' => 'el commit :sha de :repository',
+        'compare' => 'los cambios de la rama :branch de :repository',
     ],
 
     'validation' => [

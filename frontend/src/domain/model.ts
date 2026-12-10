@@ -2,7 +2,8 @@
 // No sabe de dónde vienen (eso es el puerto ProjectsGateway).
 
 export type CardStatus = "todo" | "in_progress" | "review" | "done";
-export type TaskState = "pending" | "review" | "done";
+/** `branch`: sin marcar en la principal, marcada en una rama reciente sin PR. */
+export type TaskState = "pending" | "branch" | "review" | "done";
 
 export interface PullRequestRef {
   number: number;
@@ -11,14 +12,24 @@ export interface PullRequestRef {
   draft: boolean;
 }
 
+/** Rama reciente sin PR que marca alguna tarea de la tarjeta. */
+export interface BranchRef {
+  name: string;
+  lastCommitAt: string | null;
+}
+
 export interface BoardTask {
   text: string;
   depth: number;
   line: number;
   section: string | null;
   state: TaskState;
-  /** Números de las PRs abiertas que marcan esta tarea. */
+  /** Números de las PRs abiertas que marcan esta tarea (o que la añaden, si es nueva). */
   prs: number[];
+  /** Ramas sin PR que la marcan. Falta en tableros anteriores a E09.4. */
+  branches?: string[];
+  /** Solo existe en alguna PR: se enseña pero no cuenta en el progreso. */
+  new?: boolean;
 }
 
 export type GroupBy = "file" | "section";
@@ -30,10 +41,16 @@ export interface Card {
   title: string;
   url: string;
   status: CardStatus;
+  /** Fichero o sección que solo existe en alguna PR. */
+  new?: boolean;
+  /** Total, hechas y en revisión cuentan solo las tareas de la rama principal. */
   total: number;
   done: number;
   review: number;
+  /** Tareas en curso en una rama sin PR. */
+  branch?: number;
   pullRequests: PullRequestRef[];
+  branches?: BranchRef[];
   tasks: BoardTask[];
 }
 
@@ -41,6 +58,8 @@ export interface Summary {
   total: number;
   done: number;
   review: number;
+  /** Tareas en curso en ramas sin PR. Falta en tableros anteriores a E09.4. */
+  branch?: number;
   columns: Record<CardStatus, number>;
 }
 
