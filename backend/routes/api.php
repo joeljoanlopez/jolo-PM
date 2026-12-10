@@ -36,7 +36,12 @@ Route::prefix('auth')->controller(AuthController::class)->group(function () {
 // ni sesión: cada consulta del widget crearía una sesión nueva en la base de
 // datos, y la cookie de sesión no debe valer aquí ni al revés.
 Route::middleware(RequireWidgetToken::class)
-    ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, VerifyCsrfToken::class])
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        VerifyCsrfToken::class,
+    ])
     ->group(function () {
         Route::get('/widgets/summary', [WidgetController::class, 'summary']);
     });

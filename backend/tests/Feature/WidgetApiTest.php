@@ -113,7 +113,7 @@ final class WidgetApiTest extends TestCase
         $this->getJson('/api/projects', $headers)->assertUnauthorized();
         $this->getJson('/api/repositories', $headers)->assertUnauthorized();
         $this->getJson('/api/projects/1/board', $headers)->assertUnauthorized();
-        $this->postJson('/api/projects/1/sync', [], $headers)->assertStatus(419);
+        $this->postJson('/api/projects/1/sync', [], $headers)->assertUnauthorized();
     }
 
     public function test_without_widget_token_configured_the_route_does_not_exist(): void
