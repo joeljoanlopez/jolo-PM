@@ -16,6 +16,7 @@ return [
 
     'auth' => [
         'unauthenticated' => 'Sign in to continue.',
+        'widget_token' => 'The widget token is missing or wrong.',
         'second_factor_expired' => 'The sign-in has expired; enter your password again.',
         'setup_expired' => 'The setup has expired; start again.',
         'invalid_password' => 'Wrong password.',

@@ -15,7 +15,7 @@ subtareas, lista para empezar cuando toque.
 | E09.4 | [Trabajo fuera de la rama principal](E09.4-trabajo-fuera-de-main.md) (hecha) | — |
 | E09.5 | [Varios tokens de GitHub](E09.5-varios-tokens.md) | — |
 | E09.6 | [Passkeys (WebAuthn)](E09.6-passkeys.md) | E10 |
-| E09.7 | [Widget para Glance](E09.7-widget-glance.md) | E10 (para el token del widget) |
+| E09.7 | [Widget para Glance](E09.7-widget-glance.md) (hecha) | E10 (para el token del widget) |
 
 Este fichero no lleva casillas a propósito: cada sub-épica es su propia tarjeta
 en el tablero y su progreso sale de sus casillas.

@@ -209,6 +209,40 @@ Con `AUTO_DEPLOY` distinto de `true`, el timer sigue corriendo pero no hace
 nada. Si el `compose` falla después del merge, se reintenta en cada vuelta
 hasta que sale bien.
 
+### Widget para Glance (opcional)
+
+[Glance](https://github.com/glanceapp/glance) puede enseñar el progreso de cada
+proyecto (barra con el porcentaje hecho, tareas en curso y en revisión, y hace
+cuánto se sincronizó) con un widget `custom-api` que lee
+`GET /api/widgets/summary`.
+
+Esa ruta no usa la sesión de la web: pide un **token de solo lectura** propio en
+la cabecera `Authorization: Bearer …`. Ese token solo abre el resumen; con él no
+se puede leer ni tocar nada más de la API. Sin `WIDGET_TOKEN`, la ruta no existe
+(404).
+
+1. Genera el token y ponlo en el `.env` de jolo-PM; luego `docker compose up -d`:
+
+   ```sh
+   echo "WIDGET_TOKEN=$(openssl rand -hex 32)" >> .env
+   ```
+
+2. Pon el **mismo valor** en el entorno de Glance (`WIDGET_TOKEN=…` en su `.env`).
+3. Copia [`deploy/glance/jolo-pm.yml`](deploy/glance/jolo-pm.yml) dentro de
+   `widgets:` de una columna de tu `glance.yml` y cambia las direcciones de
+   ejemplo: `url` es como llega Glance a jolo-PM (a través de tu proxy
+   inverso) y `base-url`, como abres jolo-PM en el navegador, para los enlaces a
+   cada tablero.
+
+Para probarlo a mano:
+
+```sh
+curl -H "Authorization: Bearer $WIDGET_TOKEN" https://jolo-pm.example.lan/api/widgets/summary
+```
+
+Glance cachea la respuesta 5 minutos (`cache: 5m`), lo mismo que tarda el worker
+en volver a sincronizar.
+
 ## Desarrollo
 
 Arquitectura hexagonal en backend y frontend; ver

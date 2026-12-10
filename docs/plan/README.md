@@ -44,7 +44,7 @@ Las casillas que una PR añade se ven como nuevas pero no cuentan hasta el merge
 | E09.4 | ↳ [Trabajo fuera de la rama principal](E09.4-trabajo-fuera-de-main.md) | Dominio |
 | E09.5 | ↳ [Varios tokens de GitHub](E09.5-varios-tokens.md) | Backlog |
 | E09.6 | ↳ [Passkeys (WebAuthn)](E09.6-passkeys.md) | Backlog |
-| E09.7 | ↳ [Widget para Glance](E09.7-widget-glance.md) | Backlog |
+| E09.7 | ↳ [Widget para Glance](E09.7-widget-glance.md) | Integración |
 | E10 | [Login con 2FA](E10-login-2fa.md) | Seguridad |
 | E11 | [Despliegue automático](E11-despliegue-automatico.md) | Infra |
 | E12 | [Idiomas: castellano e inglés](E12-idiomas.md) | Frontend |

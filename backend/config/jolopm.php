@@ -31,6 +31,12 @@ return [
         'login_log_days' => (int) env('LOGIN_LOG_DAYS', 90),
     ],
 
+    'widget' => [
+        // Token de solo lectura para GET /api/widgets/summary (widget de
+        // Glance). Vacío: la ruta no existe. Ver README.
+        'token' => env('WIDGET_TOKEN', ''),
+    ],
+
     'cache' => [
         // Días sin usarse tras los que se purga el contenido de un fichero.
         'blob_ttl_days' => (int) env('BLOB_TTL_DAYS', 30),
