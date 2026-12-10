@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { age, cardKey, fileUrl, groupBySection, groupByStatus, plainTaskText, progress } from "./board";
+import { age, branchUrl, cardKey, fileUrl, groupBySection, groupByStatus, newTaskCount, plainTaskText, progress, taskUrl } from "./board";
 import type { BoardTask, Card } from "./model";
 
 const task = (section: string | null, text = "t"): BoardTask => ({ text, depth: 0, line: 1, section, state: "pending", prs: [] });
@@ -42,5 +42,24 @@ describe("board", () => {
 
   it("limpia enlaces y negritas del texto", () => {
     expect(plainTaskText("[**Cap 01**](01.md) — HTTP")).toBe("Cap 01 — HTTP");
+  });
+
+  it("cuenta las tareas nuevas de las PRs aparte del progreso", () => {
+    const card = { total: 1, done: 0, review: 0, tasks: [task(null), { ...task(null), new: true, prs: [4] }] } as Card;
+    expect(newTaskCount(card)).toBe(1);
+    expect(newTaskCount({ tasks: [task(null)] } as Card)).toBe(0);
+  });
+
+  it("enlaza la rama codificando cada segmento", () => {
+    expect(branchUrl("https://github.com/o/r", "feature/añadir #2")).toBe("https://github.com/o/r/tree/feature/a%C3%B1adir%20%232");
+  });
+
+  it("enlaza las tareas nuevas a los cambios de su PR y las demás a su línea", () => {
+    const card = {
+      url: "https://github.com/o/r/blob/main/PLAN.md#uno",
+      pullRequests: [{ number: 4, title: "x", url: "https://github.com/o/r/pull/4", draft: false }],
+    } as Card;
+    expect(taskUrl(card, { ...task(null), line: 7 })).toBe("https://github.com/o/r/blob/main/PLAN.md#L7");
+    expect(taskUrl(card, { ...task(null), new: true, prs: [4] })).toBe("https://github.com/o/r/pull/4/files");
   });
 });

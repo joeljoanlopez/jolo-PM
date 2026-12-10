@@ -6,6 +6,7 @@ namespace App\Infrastructure\GitHub;
 
 use App\Domain\Exception\RepositoryNotAccessible;
 use App\Domain\Exception\SourceUnavailable;
+use App\Domain\Model\Branch;
 use App\Domain\Model\FileRef;
 use App\Domain\Model\Message;
 use App\Domain\Model\PullRequest;
@@ -94,6 +95,10 @@ final class GitHubSourceHost implements SourceHost
             url: (string) $pr['html_url'],
             draft: (bool) ($pr['draft'] ?? false),
             headSha: (string) $pr['head']['sha'],
+            // La rama de una PR desde un fork no es una rama de este repo.
+            headRef: ($pr['head']['repo']['full_name'] ?? null) === "$owner/$name"
+                ? (string) $pr['head']['ref']
+                : null,
         ), $items);
     }
 
@@ -108,6 +113,47 @@ final class GitHubSourceHost implements SourceHost
         $files = [];
         foreach ($items as $file) {
             // Un fichero borrado en la PR no tiene versión que leer.
+            if (($file['status'] ?? '') !== 'removed' && !empty($file['sha'])) {
+                $files[] = new FileRef($file['filename'], $file['sha']);
+            }
+        }
+
+        return $files;
+    }
+
+    public function branches(string $owner, string $name): array
+    {
+        $items = $this->getAllPages("/repos/$owner/$name/branches", [], self::resource('branches', $owner, $name));
+
+        return array_map(
+            static fn (array $branch) => new Branch((string) $branch['name'], (string) $branch['commit']['sha']),
+            $items,
+        );
+    }
+
+    public function commitDate(string $owner, string $name, string $sha): \DateTimeImmutable
+    {
+        $commit = $this->get(
+            "/repos/$owner/$name/git/commits/$sha",
+            self::resource('commit', $owner, $name, ['sha' => $sha]),
+        )->json();
+
+        return new \DateTimeImmutable((string) ($commit['committer']['date'] ?? $commit['author']['date'] ?? 'now'));
+    }
+
+    public function branchFiles(string $owner, string $name, string $base, string $branch): array
+    {
+        // Compara desde el ancestro común (tres puntos), como hace una PR. Con
+        // paginación, la primera página trae todos los ficheros (hasta 300) y
+        // solo un commit: no hacen falta los demás.
+        $comparison = $this->get(
+            "/repos/$owner/$name/compare/" . rawurlencode($base) . '...' . rawurlencode($branch),
+            self::resource('compare', $owner, $name, ['branch' => $branch]),
+            ['per_page' => '1'],
+        )->json();
+
+        $files = [];
+        foreach ($comparison['files'] ?? [] as $file) {
             if (($file['status'] ?? '') !== 'removed' && !empty($file['sha'])) {
                 $files[] = new FileRef($file['filename'], $file['sha']);
             }
