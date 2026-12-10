@@ -1,0 +1,47 @@
+# Widget de jolo-PM para Glance (https://github.com/glanceapp/glance).
+# Cópialo dentro de `widgets:` de una columna de tu glance.yml y cambia:
+#   - url: la dirección de jolo-PM tal como la ve el contenedor de Glance.
+#   - options.base-url: la dirección de jolo-PM en tu navegador (enlaces).
+# WIDGET_TOKEN se lee del entorno de Glance: ponlo en su .env, el mismo valor
+# que en el .env de jolo-PM.
+- type: custom-api
+  title: jolo-PM
+  title-url: https://jolo-pm.example.lan/
+  cache: 5m
+  url: https://jolo-pm.example.lan/api/widgets/summary
+  headers:
+    Authorization: Bearer ${WIDGET_TOKEN}
+    Accept: application/json
+    Accept-Language: es
+  options:
+    base-url: https://jolo-pm.example.lan
+  template: |
+    {{ $base := .Options.StringOr "base-url" "" }}
+    {{ $projects := .JSON.Array "projects" }}
+    {{ if eq (len $projects) 0 }}
+      <p class="color-subdue">Sin proyectos.</p>
+    {{ else }}
+    <ul class="list list-gap-14">
+      {{ range $projects }}
+      <li>
+        <div class="flex justify-between items-center gap-10">
+          <a class="size-h4 color-highlight text-truncate" href="{{ $base }}/#/projects/{{ .Int "id" }}" target="_blank" rel="noreferrer">{{ .String "name" }}</a>
+          <span class="size-h5 {{ if eq (.Int "percent") 100 }}color-positive{{ else }}color-subdue{{ end }}">{{ .Int "percent" }}%</span>
+        </div>
+        <div style="height: 6px; border-radius: 3px; margin-top: 6px; background: var(--color-separator); overflow: hidden;">
+          <div style="height: 100%; width: {{ .Int "percent" }}%; background: var(--color-primary);"></div>
+        </div>
+        <div class="size-h6 color-subdue" style="margin-top: 4px;">
+          {{ .Int "done" }}/{{ .Int "total" }} tareas
+          · {{ .Int "columns.in_progress" }} en curso
+          · {{ .Int "columns.review" }} en revisión
+          {{ if .String "error" }}
+          <span class="color-negative" title="{{ .String "error" }}">· error al sincronizar</span>
+          {{ else if .String "syncedAt" }}
+          · <span {{ .String "syncedAt" | parseTime "rfc3339" | toRelativeTime }}></span>
+          {{ end }}
+        </div>
+      </li>
+      {{ end }}
+    </ul>
+    {{ end }}

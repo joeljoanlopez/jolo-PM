@@ -18,6 +18,7 @@ return [
 
     'auth' => [
         'unauthenticated' => 'Inicia sesión para continuar.',
+        'widget_token' => 'Falta el token del widget o no es correcto.',
         'second_factor_expired' => 'El inicio de sesión ha caducado; vuelve a introducir la contraseña.',
         'setup_expired' => 'La configuración ha caducado; vuelve a empezar.',
         'invalid_password' => 'Contraseña incorrecta.',

@@ -26,6 +26,8 @@ x-backend-env: &backend-env
   GITHUB_TOKEN: ${GITHUB_TOKEN:?define GITHUB_TOKEN en .env (ver .env.example)}
   SYNC_CRON: ${SYNC_CRON:-*/5 * * * *}
   BLOB_TTL_DAYS: ${BLOB_TTL_DAYS:-30}
+  # Token del widget de Glance; vacío, la ruta /api/widgets/summary no existe.
+  WIDGET_TOKEN: ${WIDGET_TOKEN:-}
 
 x-backend: &backend
   build:
