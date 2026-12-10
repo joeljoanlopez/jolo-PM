@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain;
 
+use App\Domain\Model\Branch;
 use App\Domain\Model\GroupBy;
 use App\Domain\Model\PullRequest;
 use App\Domain\Service\BoardBuilder;
@@ -193,12 +194,143 @@ final class BoardBuilderTest extends TestCase
         $this->assertSame([$pr], $board->cards[1]->pullRequests);
     }
 
+    public function test_tasks_added_by_a_pr_are_shown_as_new_without_changing_progress(): void
+    {
+        $pr = new PullRequest(4, 'Más tareas', 'u', false, 'abc');
+        $board = $this->build(
+            ['plan.md' => "- [x] a\n- [ ] b"],
+            ['plan.md' => [[$pr, "- [ ] primera\n- [x] a\n- [ ] nueva\n- [x] hecha en la PR\n- [ ] b"]]],
+        );
+
+        $card = $board->cards[0];
+        $this->assertSame(
+            [
+                ['primera', 'pending', true, [4]],
+                ['a', 'done', false, []],
+                ['nueva', 'pending', true, [4]],
+                ['hecha en la PR', 'review', true, [4]],
+                ['b', 'pending', false, []],
+            ],
+            array_map(fn ($t) => [$t['text'], $t['state']->value, $t['new'], $t['prs']], $card->tasks),
+        );
+        $this->assertSame([2, 1, 0], [$card->total, $card->done, $card->review]);
+        $this->assertSame('in_progress', $card->status->value);
+        $this->assertSame([$pr], $card->pullRequests);
+        $this->assertSame(['total' => 2, 'done' => 1, 'review' => 0], array_slice($board->summary(), 0, 3));
+    }
+
+    public function test_same_new_task_in_two_prs_is_listed_once_with_both_numbers(): void
+    {
+        $a = new PullRequest(5, 'A', 'u', false, 'a');
+        $b = new PullRequest(3, 'B', 'u', false, 'b');
+        $board = $this->build(
+            ['plan.md' => '- [ ] a'],
+            ['plan.md' => [[$a, "- [ ] a\n- [ ] nueva"], [$b, "- [ ] a\n- [ ] nueva"]]],
+        );
+
+        $this->assertSame(['a', 'nueva'], array_column($board->cards[0]->tasks, 'text'));
+        $this->assertSame([3, 5], $board->cards[0]->tasks[1]['prs']);
+        $this->assertSame([3, 5], array_map(fn ($pr) => $pr->number, $board->cards[0]->pullRequests));
+    }
+
+    public function test_file_created_by_a_pr_is_a_new_card_in_review(): void
+    {
+        $pr = new PullRequest(8, 'E05', 'u', false, 'cafe');
+        $board = $this->build(
+            ['docs/E01.md' => '- [ ] a'],
+            ['docs/E05.md' => [[$pr, "# E05 — API\n- [ ] x\n- [x] y"]]],
+        );
+
+        $card = $board->cards[1];
+        $this->assertSame(['docs/E05.md', 'E05 — API', 'review', true], [
+            $card->key, $card->title, $card->status->value, $card->isNew,
+        ]);
+        $this->assertSame([0, 0, 0], [$card->total, $card->done, $card->review]);
+        $this->assertSame([true, true], array_column($card->tasks, 'new'));
+        $this->assertSame([$pr], $card->pullRequests);
+        $this->assertSame('https://github.com/o/r/blob/cafe/docs/E05.md', $card->url);
+        $this->assertFalse($board->cards[0]->isNew);
+        $this->assertSame(['todo' => 1, 'in_progress' => 0, 'review' => 1, 'done' => 0], $board->summary()['columns']);
+        $this->assertSame(1, $board->summary()['total']);
+    }
+
+    public function test_section_created_by_a_pr_is_a_new_card_when_grouping_by_section(): void
+    {
+        $pr = new PullRequest(2, 'B', 'u', false, 'abc');
+        $board = $this->build(
+            ['plan.md' => "## A\n- [ ] a"],
+            ['plan.md' => [[$pr, "## A\n- [ ] a\n## B\n- [ ] b"]]],
+            GroupBy::Section,
+        );
+
+        $this->assertSame(['plan.md#a', 'plan.md#b'], array_map(fn ($c) => $c->key, $board->cards));
+        $this->assertSame(['todo', 'review'], array_map(fn ($c) => $c->status->value, $board->cards));
+        $this->assertSame([], $board->cards[0]->pullRequests);
+        $this->assertStringEndsWith('/blob/abc/plan.md#b', $board->cards[1]->url);
+    }
+
+    public function test_task_checked_in_a_branch_without_pr_is_in_progress_in_that_branch(): void
+    {
+        $branch = new Branch('feature/b', 'h1', new \DateTimeImmutable('2026-12-01'));
+        $board = $this->build(
+            ['plan.md' => "- [ ] a\n- [ ] b"],
+            [],
+            GroupBy::File,
+            ['plan.md' => [[$branch, "- [ ] a\n- [x] b"]]],
+        );
+
+        $card = $board->cards[0];
+        $this->assertSame(['pending', 'branch'], array_map(fn ($t) => $t['state']->value, $card->tasks));
+        $this->assertSame(['feature/b'], $card->tasks[1]['branches']);
+        $this->assertSame([2, 0, 0, 1], [$card->total, $card->done, $card->review, $card->branch]);
+        $this->assertSame('in_progress', $card->status->value);
+        $this->assertSame([$branch], $card->branches);
+        $this->assertSame([], $card->pullRequests);
+        $this->assertSame(1, $board->summary()['branch']);
+    }
+
+    public function test_review_wins_over_branch_and_branches_add_no_new_tasks(): void
+    {
+        $pr = new PullRequest(1, 'x', 'u', false, 'abc');
+        $board = $this->build(
+            ['plan.md' => '- [ ] a'],
+            ['plan.md' => [[$pr, '- [x] a']]],
+            GroupBy::File,
+            ['plan.md' => [[new Branch('wip', 'h'), "- [x] a\n- [x] solo en la rama"]]],
+        );
+
+        $card = $board->cards[0];
+        $this->assertSame(['a'], array_column($card->tasks, 'text'));
+        $this->assertSame('review', $card->tasks[0]['state']->value);
+        $this->assertSame([], $card->tasks[0]['branches']);
+        $this->assertSame([], $card->branches);
+        $this->assertSame('review', $card->status->value);
+    }
+
+    public function test_branch_does_not_move_a_finished_card(): void
+    {
+        $board = $this->build(
+            ['plan.md' => '- [x] a'],
+            [],
+            GroupBy::File,
+            ['plan.md' => [[new Branch('wip', 'h'), '- [x] a']]],
+        );
+
+        $this->assertSame('done', $board->cards[0]->status->value);
+        $this->assertSame([], $board->cards[0]->branches);
+    }
+
     /**
      * @param array<string, string> $files
      * @param array<string, list<array{PullRequest, string}>> $prFiles
+     * @param array<string, list<array{Branch, string}>> $branchFiles
      */
-    private function build(array $files, array $prFiles = [], GroupBy $groupBy = GroupBy::File): \App\Domain\Model\Board
-    {
+    private function build(
+        array $files,
+        array $prFiles = [],
+        GroupBy $groupBy = GroupBy::File,
+        array $branchFiles = [],
+    ): \App\Domain\Model\Board {
         $documents = [];
         foreach ($files as $path => $markdown) {
             $documents[] = $this->parser->parse($path, $markdown);
@@ -210,7 +342,21 @@ final class BoardBuilderTest extends TestCase
             }
         }
 
-        return (new BoardBuilder())
-            ->build('https://github.com/o/r', 'main', $documents, $versions, new \DateTimeImmutable(), $groupBy);
+        $branchVersions = [];
+        foreach ($branchFiles as $path => $list) {
+            foreach ($list as [$branch, $markdown]) {
+                $branchVersions[$path][] = ['branch' => $branch, 'document' => $this->parser->parse($path, $markdown)];
+            }
+        }
+
+        return (new BoardBuilder())->build(
+            'https://github.com/o/r',
+            'main',
+            $documents,
+            $versions,
+            new \DateTimeImmutable(),
+            $groupBy,
+            $branchVersions,
+        );
     }
 }

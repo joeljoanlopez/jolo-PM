@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Application\SyncProject;
 use App\Domain\Port\AccountRepository;
 use App\Domain\Port\BoardStore;
 use App\Domain\Port\Clock;
@@ -51,6 +52,13 @@ class AppServiceProvider extends ServiceProvider
             ),
             $app->make(ContentCache::class),
         ));
+
+        $this->app->when(SyncProject::class)
+            ->needs('$branchLookbackDays')
+            ->giveConfig('jolopm.branches.lookback_days');
+        $this->app->when(SyncProject::class)
+            ->needs('$branchLimit')
+            ->giveConfig('jolopm.branches.limit');
 
         // Login.
         $this->app->singleton(AccountRepository::class, DatabaseAccountRepository::class);

@@ -53,9 +53,15 @@ rompe.
 1. `POST /api/projects/{id}/sync` (o `php artisan projects:sync`) → `SyncProject`.
 2. `SourceHost` da los ficheros markdown de la rama; `GlobMatcher` filtra.
 3. `MarkdownTaskParser` lee las casillas de cada fichero (contenido cacheado por SHA).
-4. Por cada PR abierta contra la rama, se leen sus versiones de esos ficheros.
-5. `BoardBuilder` decide el estado de cada tarea y la columna de cada tarjeta.
-6. `BoardStore` guarda el tablero; si algo falló, guarda el error y conserva el anterior.
+4. Por cada PR abierta contra la rama, se leen sus versiones de esos ficheros
+   y de los que crea si casan con los globs.
+5. Las ramas sin PR con commits recientes (`BRANCH_LOOKBACK_DAYS`, hasta
+   `BRANCH_LIMIT`) se comparan con la rama principal y se leen sus versiones de
+   esos ficheros. La fecha de cada commit se cachea por SHA.
+6. `BoardBuilder` decide el estado de cada tarea (pendiente, en rama, en
+   revisión, hecha; las que solo añade una PR, nuevas y sin contar) y la
+   columna de cada tarjeta.
+7. `BoardStore` guarda el tablero; si algo falló, guarda el error y conserva el anterior.
 
 ### Login
 

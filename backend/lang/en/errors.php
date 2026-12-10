@@ -34,6 +34,9 @@ return [
         'blob' => 'the file :sha of :repository',
         'pulls' => 'the PRs of :repository',
         'pull' => 'PR #:number of :repository',
+        'branches' => 'the branches of :repository',
+        'commit' => 'commit :sha of :repository',
+        'compare' => 'the changes in branch :branch of :repository',
     ],
 
     'validation' => [

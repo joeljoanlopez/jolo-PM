@@ -18,13 +18,28 @@ por sección). Su columna sale de sus casillas:
 
 | Columna | Cuándo |
 | --- | --- |
-| **Por hacer** | ninguna casilla marcada en la rama principal |
-| **En curso** | alguna marcada, no todas |
-| **En revisión** | una PR abierta contra la rama principal marca casillas del fichero |
+| **Por hacer** | ninguna casilla marcada en la rama principal ni en ramas recientes |
+| **En curso** | alguna marcada, no todas; o alguna marcada solo en una rama reciente sin PR |
+| **En revisión** | una PR abierta contra la rama principal marca casillas del fichero, o lo crea |
 | **Hecho** | todas marcadas en la rama principal |
 
-El flujo de trabajo no cambia: marcas la casilla en tu rama junto con el código,
-abres la PR → la tarjeta pasa a *En revisión*; haces merge → *En curso* o *Hecho*.
+El flujo de trabajo no cambia: marcas la casilla en tu rama junto con el código
+→ la tarjeta enseña la tarea *en curso en la rama*; abres la PR → pasa a *En
+revisión*; haces merge → *En curso* o *Hecho*.
+
+**Trabajo fuera de la rama principal.**
+
+- Las casillas que una PR **añade** salen en la tarjeta marcadas como *nuevas*
+  y con el número de la PR, pero no cuentan en el total ni en el progreso hasta
+  que se fusiona: el trabajo sin aprobar no mueve columnas. Si la PR crea un
+  fichero entero que casa con los globs (o, agrupando por sección, un `##`
+  nuevo), es una tarjeta nueva en *En revisión*.
+- Las **ramas sin PR** con commits en los últimos `BRANCH_LOOKBACK_DAYS` días
+  (14 por defecto; 0 lo desactiva) se miran también, como mucho
+  `BRANCH_LIMIT` por proyecto (10 por defecto), las más recientes. Lo que
+  marcan sale como *en curso en la rama `x`*. Las ramas sin commits recientes
+  no se consultan. Cada rama reciente cuesta una petición a GitHub por
+  sincronización; la fecha de cada commit se pide una sola vez y se cachea.
 
 Vale cualquier casilla de lista (`- [ ]`, `* [x]`, `1. [ ]`); las de bloques de
 código se ignoran. Las tareas se agrupan por el encabezado bajo el que están.

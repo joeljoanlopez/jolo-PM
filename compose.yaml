@@ -26,6 +26,8 @@ x-backend-env: &backend-env
   GITHUB_TOKEN: ${GITHUB_TOKEN:?define GITHUB_TOKEN en .env (ver .env.example)}
   SYNC_CRON: ${SYNC_CRON:-*/5 * * * *}
   BLOB_TTL_DAYS: ${BLOB_TTL_DAYS:-30}
+  BRANCH_LOOKBACK_DAYS: ${BRANCH_LOOKBACK_DAYS:-14}
+  BRANCH_LIMIT: ${BRANCH_LIMIT:-10}
 
 x-backend: &backend
   build:

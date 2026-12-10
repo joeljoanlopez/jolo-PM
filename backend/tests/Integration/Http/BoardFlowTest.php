@@ -150,6 +150,80 @@ final class BoardFlowTest extends IntegrationTestCase
             ->assertJsonPath('0.paths', ['docs/plan/*.md']);
     }
 
+    public function test_tasks_and_files_added_by_a_pull_request_show_as_new_without_counting(): void
+    {
+        $this->signIn();
+        $id = $this->addPlan();
+
+        $this->github->openPullRequest(9, [
+            'docs/plan/E02.md' => "# E02\n- [ ] c\n- [ ] d\n- [x] e",
+            'docs/plan/E03.md' => "# E03\n- [ ] f",
+            'README.md' => '- [ ] fuera del glob',
+        ]);
+        $board = $this->postJson("/api/projects/$id/sync")
+            ->assertOk()
+            ->assertJsonPath('board.summary.total', 3)
+            ->assertJsonPath('board.summary.done', 1);
+
+        $this->assertSame(
+            ['docs/plan/E01.md' => 'in_progress', 'docs/plan/E02.md' => 'todo', 'docs/plan/E03.md' => 'review'],
+            $this->columns($board),
+        );
+        $e02 = $board->json('board.cards.1');
+        $this->assertSame([1, 0, 0], [$e02['total'], $e02['done'], $e02['review']]);
+        $this->assertSame(
+            [['c', false, []], ['d', true, [9]], ['e', true, [9]]],
+            array_map(fn ($t) => [$t['text'], $t['new'], $t['prs']], $e02['tasks']),
+        );
+        $this->assertSame([9], array_column($e02['pullRequests'], 'number'));
+        $board->assertJsonPath('board.cards.2.new', true)->assertJsonPath('board.cards.2.total', 0);
+    }
+
+    public function test_a_recent_branch_shows_its_work_until_it_opens_a_pull_request(): void
+    {
+        $this->signIn();
+        $this->github->pushBranch('feature/c', ['docs/plan/E02.md' => "# E02\n- [x] c"], daysAgo: 2);
+        $this->github->pushBranch('vieja', ['docs/plan/E01.md' => "# E01\n## Subtareas\n- [x] a\n- [x] b"], 30);
+        $id = $this->addPlan();
+
+        $board = $this->getJson("/api/projects/$id/board")->assertOk();
+        $this->assertSame(
+            ['docs/plan/E01.md' => 'in_progress', 'docs/plan/E02.md' => 'in_progress'],
+            $this->columns($board),
+        );
+        $board->assertJsonPath('board.cards.1.tasks.0.state', 'branch')
+            ->assertJsonPath('board.cards.1.tasks.0.branches', ['feature/c'])
+            ->assertJsonPath('board.cards.1.branches.0.name', 'feature/c')
+            ->assertJsonPath('board.cards.1.done', 0)
+            ->assertJsonPath('board.cards.0.tasks.1.state', 'pending');
+        // La rama vieja no se consulta; la principal, tampoco.
+        $this->assertSame(['feature/c'], $this->github->branchFileRequests);
+
+        // Se abre la PR desde la rama: pasa a revisión y la rama deja de mirarse.
+        $this->github->branchFileRequests = [];
+        $this->github->openPullRequest(11, ['docs/plan/E02.md' => "# E02\n- [x] c"], headRef: 'feature/c');
+        $board = $this->postJson("/api/projects/$id/sync")->assertOk();
+        $this->assertSame('review', $this->columns($board)['docs/plan/E02.md']);
+        $board->assertJsonPath('board.cards.1.tasks.0.state', 'review')
+            ->assertJsonPath('board.cards.1.branches', []);
+        $this->assertSame([], $this->github->branchFileRequests);
+    }
+
+    public function test_commit_dates_are_asked_once_per_sha_and_branches_can_be_turned_off(): void
+    {
+        $this->signIn();
+        $this->github->pushBranch('wip', ['docs/plan/E02.md' => "# E02\n- [x] c"]);
+        $id = $this->addPlan();
+        $this->postJson("/api/projects/$id/sync")->assertOk();
+
+        $this->assertSame(['head-wip'], $this->github->commitRequests);
+
+        config(['jolopm.branches.lookback_days' => 0]);
+        $this->app->forgetInstance(\App\Application\SyncProject::class);
+        $board = $this->postJson("/api/projects/$id/sync")->assertOk();
+        $this->assertSame('todo', $this->columns($board)['docs/plan/E02.md']);
+    }
+
     private function addPlan(): int
     {
         return $this->postJson('/api/projects', ['repository' => 'o/r', 'paths' => ['docs/plan/*.md']])
