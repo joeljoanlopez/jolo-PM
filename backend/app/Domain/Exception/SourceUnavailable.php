@@ -14,6 +14,11 @@ final class SourceUnavailable extends DomainException
         return new self(new Message('missing_token'));
     }
 
+    public static function ownerTokenMissing(string $owner): self
+    {
+        return new self(new Message('owner_token_missing', ['owner' => $owner]));
+    }
+
     public static function connectionFailed(string $detail, ?\Throwable $previous = null): self
     {
         return new self(new Message('connection_failed', ['detail' => $detail]), $previous);
@@ -22,6 +27,11 @@ final class SourceUnavailable extends DomainException
     public static function tokenRejected(): self
     {
         return new self(new Message('token_rejected'));
+    }
+
+    public static function ownerTokenRejected(string $owner): self
+    {
+        return new self(new Message('owner_token_rejected', ['owner' => $owner]));
     }
 
     public static function rateLimited(): self

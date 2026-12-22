@@ -131,6 +131,26 @@ seguir. Opciones:
 - **Classic token** con scope `repo`: ve los repos de todos los propietarios a la
   vez, pero el scope da también permiso de escritura.
 
+**Repos de organizaciones.** Crea otro fine-grained token eligiendo la
+organización en *Resource owner*, con los mismos permisos, y añádelo a
+`GITHUB_TOKENS` en el `.env`:
+
+```sh
+GITHUB_TOKEN=github_pat_xxx                                    # por defecto
+GITHUB_TOKENS=mi-org:github_pat_yyy,otra-org:github_pat_zzz    # uno por propietario
+```
+
+Cada repo se lee con el token de su propietario y, si no tiene, con
+`GITHUB_TOKEN`. Aplica los cambios con `docker compose up -d`; si el formato no
+es válido, el backend no arranca y lo dice en sus logs.
+
+Si la organización no aparece en *Resource owner*, es que ha bloqueado este tipo
+de tokens. Si exige aprobarlos, el token solo lee repos públicos hasta que lo
+apruebe un administrador.
+
+Si un token caduca, solo fallan los proyectos de su propietario, y sus repos
+dejan de salir al añadir un proyecto.
+
 ### Conectar proyectos
 
 Desde la web: **Añadir proyecto** → elige el repo, los globs de los ficheros a

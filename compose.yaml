@@ -24,6 +24,8 @@ x-backend-env: &backend-env
   QUEUE_CONNECTION: sync
   # `:?` para no arrancar con un token vacío y fallar en cada sincronización.
   GITHUB_TOKEN: ${GITHUB_TOKEN:?define GITHUB_TOKEN en .env (ver .env.example)}
+  # Un token por cada otro propietario (opcional): propietario:token,otro:token
+  GITHUB_TOKENS: ${GITHUB_TOKENS:-}
   SYNC_CRON: ${SYNC_CRON:-*/5 * * * *}
   # Webhook de GitHub (opcional, ver README). Sin secreto, la ruta no existe.
   GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
