@@ -6,6 +6,12 @@ return [
         // Token de solo lectura (Contents + Pull requests + Metadata). Ver README.
         'token' => env('GITHUB_TOKEN', ''),
         'api_url' => env('GITHUB_API_URL', 'https://api.github.com'),
+        // Webhook (E09.1). Sin secreto, la ruta no existe (404).
+        'webhook_secret' => env('GITHUB_WEBHOOK_SECRET', ''),
+        // Ruta del webhook. Va siempre bajo /api, que es lo único que el nginx
+        // del frontend pasa al backend: `/api/webhooks/github` y
+        // `webhooks/github` son la misma.
+        'webhook_path' => env('GITHUB_WEBHOOK_PATH', '/api/webhooks/github'),
     ],
 
     'sync' => [

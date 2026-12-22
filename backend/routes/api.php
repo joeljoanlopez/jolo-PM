@@ -1,12 +1,14 @@
 <?php
 
 use App\Infrastructure\Http\Controllers\AuthController;
+use App\Infrastructure\Http\Controllers\GitHubWebhookController;
 use App\Infrastructure\Http\Controllers\ProjectController;
 use App\Infrastructure\Http\Controllers\RepositoryController;
 use App\Infrastructure\Http\Controllers\WidgetController;
 use App\Infrastructure\Http\Middleware\RequireAuthentication;
 use App\Infrastructure\Http\Middleware\RequireWidgetToken;
 use App\Infrastructure\Http\Middleware\VerifyCsrfToken;
+use App\Infrastructure\Http\WebhookRoute;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Session\Middleware\StartSession;
@@ -57,3 +59,16 @@ Route::middleware(RequireAuthentication::class)->group(function () {
     Route::post('/projects/{id}/sync', [ProjectController::class, 'sync'])->whereNumber('id');
     Route::get('/projects/{id}/board', [ProjectController::class, 'board'])->whereNumber('id');
 });
+
+// Webhook de GitHub (E09.1): lo autentica su firma HMAC, no la sesión, así que
+// va sin cookies, sesión ni CSRF. La ruta se configura con GITHUB_WEBHOOK_PATH
+// y va la última para comprobar que no pisa ninguna de las de arriba.
+Route::post(
+    WebhookRoute::path((string) config('jolopm.github.webhook_path'), Route::getRoutes()),
+    GitHubWebhookController::class,
+)->withoutMiddleware([
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+    VerifyCsrfToken::class,
+]);

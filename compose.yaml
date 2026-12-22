@@ -25,6 +25,9 @@ x-backend-env: &backend-env
   # `:?` para no arrancar con un token vacío y fallar en cada sincronización.
   GITHUB_TOKEN: ${GITHUB_TOKEN:?define GITHUB_TOKEN en .env (ver .env.example)}
   SYNC_CRON: ${SYNC_CRON:-*/5 * * * *}
+  # Webhook de GitHub (opcional, ver README). Sin secreto, la ruta no existe.
+  GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+  GITHUB_WEBHOOK_PATH: ${GITHUB_WEBHOOK_PATH:-/api/webhooks/github}
   BLOB_TTL_DAYS: ${BLOB_TTL_DAYS:-30}
   BRANCH_LOOKBACK_DAYS: ${BRANCH_LOOKBACK_DAYS:-14}
   BRANCH_LIMIT: ${BRANCH_LIMIT:-10}

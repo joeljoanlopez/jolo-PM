@@ -13,6 +13,7 @@ use App\Domain\Port\PasswordHasher;
 use App\Domain\Port\ProjectRepository;
 use App\Domain\Port\SecretCipher;
 use App\Domain\Port\SourceHost;
+use App\Domain\Port\SyncQueue;
 use App\Infrastructure\Auth\LaravelLoginAttemptLimiter;
 use App\Infrastructure\Auth\LaravelPasswordHasher;
 use App\Infrastructure\Auth\LaravelSecretCipher;
@@ -21,6 +22,7 @@ use App\Infrastructure\Cache\CachingSourceHost;
 use App\Infrastructure\GitHub\GitHubSourceHost;
 use App\Infrastructure\Persistence\DatabaseAccountRepository;
 use App\Infrastructure\Persistence\DatabaseLoginLog;
+use App\Infrastructure\Persistence\DatabaseSyncQueue;
 use App\Infrastructure\Persistence\EloquentBoardStore;
 use App\Infrastructure\Persistence\EloquentContentCache;
 use App\Infrastructure\Persistence\EloquentProjectRepository;
@@ -43,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ProjectRepository::class, EloquentProjectRepository::class);
         $this->app->singleton(BoardStore::class, EloquentBoardStore::class);
         $this->app->singleton(ContentCache::class, EloquentContentCache::class);
+        $this->app->singleton(SyncQueue::class, DatabaseSyncQueue::class);
 
         $this->app->singleton(SourceHost::class, fn ($app) => new CachingSourceHost(
             new GitHubSourceHost(

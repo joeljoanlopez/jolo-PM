@@ -165,10 +165,64 @@ sección cuenta como tarjeta nueva.
 | `TODO.md` | ese fichero exacto en la raíz |
 
 El worker sincroniza todos los proyectos cada 5 minutos (`SYNC_CRON`); el botón
-**Sincronizar** lo hace al momento.
+**Sincronizar** lo hace al momento, y el [webhook](#sincronización-al-instante-con-un-webhook-opcional)
+a los pocos segundos de cada push.
 
 La web está en castellano y en inglés: el selector **ES | EN** de la cabecera
 cambia el idioma y se recuerda en el navegador.
+
+### Sincronización al instante con un webhook (opcional)
+
+Con un webhook de GitHub, el tablero se actualiza unos segundos después de
+cada push o cambio en una PR, sin esperar a `SYNC_CRON`. La sincronización
+periódica sigue funcionando por si se pierde algún aviso.
+
+El webhook solo encola: el worker sincroniza cada 5 s lo que haya en la cola, y
+varios avisos seguidos del mismo repo cuentan como uno. Se ignoran los push a
+ramas que ningún proyecto sigue y las acciones de PR que no cambian el tablero
+(`labeled`, `assigned`…).
+
+1. **Secreto y ruta** en `.env`:
+
+   ```sh
+   GITHUB_WEBHOOK_SECRET=$(openssl rand -hex 32)
+   # Opcional. Siempre bajo /api; pon una propia si no quieres la de por defecto.
+   GITHUB_WEBHOOK_PATH=/api/webhooks/github
+   ```
+
+   Si la ruta coincide con otra de la API (por ejemplo `/api/auth/login`) o
+   lleva parámetros (`{id}`), el backend no arranca y el log dice por qué.
+   Sin `GITHUB_WEBHOOK_SECRET` la ruta responde 404. Toda petición tiene que
+   venir firmada con ese secreto (`X-Hub-Signature-256`); si no, 401. Aplica
+   con `docker compose up -d`.
+
+2. **Publicar solo esa ruta con [Tailscale Funnel](https://tailscale.com/kb/1223/funnel).**
+   Funnel publica en internet un puerto de la máquina, con todo lo que sirva
+   ese puerto. Por eso va en un puerto propio (8443) y con `--set-path`
+   solamente para la ruta del webhook; el resto de la app sigue sin salir de
+   la tailnet:
+
+   ```sh
+   tailscale funnel --bg --https=8443 \
+     --set-path /api/webhooks/github \
+     http://127.0.0.1:8095/api/webhooks/github
+   tailscale funnel status
+   ```
+
+   Usa la misma ruta que en `GITHUB_WEBHOOK_PATH`. Si ya entras a la app con
+   `tailscale serve` en el 443, **no** actives Funnel en el 443: lo publicaría
+   todo.
+
+3. **Dar de alta el webhook en GitHub**: en el repo, *Settings → Webhooks → Add
+   webhook*:
+   - **Payload URL**: `https://<máquina>.<tailnet>.ts.net:8443/api/webhooks/github`
+   - **Content type**: `application/json`
+   - **Secret**: el valor de `GITHUB_WEBHOOK_SECRET`
+   - **Events**: *Let me select individual events* → **Pushes** y **Pull requests**
+
+   Al guardarlo, GitHub manda un `ping`; en *Recent Deliveries* tiene que salir
+   `202`. Hay que darlo de alta en cada repo que sigas, o una vez en la
+   organización.
 
 ### Despliegue automático (opcional)
 
@@ -266,6 +320,7 @@ npm test && npm run typecheck
 | Comando (en el contenedor `worker`) | Qué hace |
 | --- | --- |
 | `php artisan projects:sync [id]` | Sincroniza todos los proyectos, o uno |
+| `php artisan projects:sync-pending` | Sincroniza lo que ha encolado el webhook (el scheduler lo lanza cada 5 s) |
 | `php artisan blobs:prune` | Purga la caché de ficheros sin usar (`BLOB_TTL_DAYS`) |
 | `php artisan schedule:list` | Muestra cuándo toca cada tarea |
 | `php artisan auth:reset` | Borra la cuenta para volver a crearla (en el contenedor `backend`; no toca los proyectos) |
