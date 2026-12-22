@@ -99,6 +99,7 @@ export function BoardPage({ id }: { id: number }) {
             <span className="text-sm text-zinc-500 tabular-nums">
               {board.summary.done}/{board.summary.total}
               {board.summary.review > 0 && <span className="text-amber-600 dark:text-amber-400"> · {t.common.inReview(board.summary.review)}</span>}
+              {(board.summary.branch ?? 0) > 0 && <span className="text-sky-600 dark:text-sky-400"> · {t.common.inBranch(board.summary.branch ?? 0)}</span>}
             </span>
           </div>
         )}
@@ -140,7 +141,7 @@ export function BoardPage({ id }: { id: number }) {
         </div>
       )}
 
-      {selected && <CardDetail card={selected} onClose={() => setSelected(null)} />}
+      {selected && board && <CardDetail card={selected} repositoryUrl={board.repositoryUrl} onClose={() => setSelected(null)} />}
 
       {editing && (
         <Modal title={t.board.settingsTitle} onClose={() => setEditing(false)}>

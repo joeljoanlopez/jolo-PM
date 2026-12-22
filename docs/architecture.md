@@ -22,8 +22,8 @@ GitHub, SQLite y React viven fuera y se enchufan a través de interfaces.
 | | `Domain/Service` | `MarkdownTaskParser`, `GlobMatcher`, `BoardBuilder` (reglas de columna) | nada |
 | | `Domain/Auth` | Login: `Account` (cuenta única), `SetupCode`, `RecoveryCodes`, `PasswordPolicy`, `TotpVerifier` (RFC 6238 con `hash_hmac`) | nada |
 | | `Domain/Port` | Interfaces que el dominio necesita: `SourceHost`, `ProjectRepository`, `BoardStore`, `ContentCache`; y para el login, `AccountRepository`, `PasswordHasher`, `SecretCipher`, `Clock`, `LoginAttemptLimiter`, `LoginLog` | nada |
-| Aplicación | `Application` | Un caso de uso por clase: `AddProject`, `SyncProject`, `SyncAllProjects`…; y `IssueSetupCode`, `CompleteSetup`, `Login`, `VerifySecondFactor`, `RegenerateRecoveryCodes`, `ResetAccount`, `SessionStatus` | Dominio |
-| Infraestructura | `Infrastructure/Http` | Controladores, `FormRequest`, middleware (`RequireAuthentication`, CSRF), traducción de excepciones a HTTP | todo |
+| Aplicación | `Application` | Un caso de uso por clase: `AddProject`, `SyncProject`, `SyncAllProjects`…; y `IssueSetupCode`, `CompleteSetup`, `Login`, `VerifySecondFactor`, `RegenerateRecoveryCodes`, `ResetAccount`, `SessionStatus`; `WidgetSummary`, el resumen del widget de Glance | Dominio |
+| Infraestructura | `Infrastructure/Http` | Controladores, `FormRequest`, middleware (`RequireAuthentication`, `RequireWidgetToken`, CSRF), traducción de excepciones a HTTP | todo |
 | | `Infrastructure/Auth` | Adaptadores del login sobre `Hash`, `Crypt` y `RateLimiter`; `AuthSession`, lo que la sesión de Laravel guarda del login | todo |
 | | `Infrastructure/Console` | Comandos `artisan` (`projects:sync`, `blobs:prune`, `auth:setup-code`, `auth:reset`) | todo |
 | | `Infrastructure/GitHub` | `GitHubSourceHost`: implementa `SourceHost` con el cliente `Http` de Laravel | todo |
@@ -53,16 +53,25 @@ rompe.
 1. `POST /api/projects/{id}/sync` (o `php artisan projects:sync`) → `SyncProject`.
 2. `SourceHost` da los ficheros markdown de la rama; `GlobMatcher` filtra.
 3. `MarkdownTaskParser` lee las casillas de cada fichero (contenido cacheado por SHA).
-4. Por cada PR abierta contra la rama, se leen sus versiones de esos ficheros.
-5. `BoardBuilder` decide el estado de cada tarea y la columna de cada tarjeta.
-6. `BoardStore` guarda el tablero; si algo falló, guarda el error y conserva el anterior.
+4. Por cada PR abierta contra la rama, se leen sus versiones de esos ficheros
+   y de los que crea si casan con los globs.
+5. Las ramas sin PR con commits recientes (`BRANCH_LOOKBACK_DAYS`, hasta
+   `BRANCH_LIMIT`) se comparan con la rama principal y se leen sus versiones de
+   esos ficheros. La fecha de cada commit se cachea por SHA.
+6. `BoardBuilder` decide el estado de cada tarea (pendiente, en rama, en
+   revisión, hecha; las que solo añade una PR, nuevas y sin contar) y la
+   columna de cada tarjeta.
+7. `BoardStore` guarda el tablero; si algo falló, guarda el error y conserva el anterior.
 
 ### Login
 
 La API la usa solo la web, en el mismo origen: sesión de Laravel en cookie
 (`HttpOnly`, `Secure`, `SameSite=Strict`, guardada en SQLite) y CSRF con la
 cookie `XSRF-TOKEN` y la cabecera `X-XSRF-TOKEN`. `routes/api.php` decide qué
-rutas exigen `RequireAuthentication`; todas salvo `/api/health` y `/api/auth/*`.
+rutas exigen `RequireAuthentication`; todas salvo `/api/health`, `/api/auth/*` y
+`/api/widgets/*`. Estas últimas van sin sesión ni cookies y piden en su lugar
+`Authorization: Bearer <WIDGET_TOKEN>` (`RequireWidgetToken`), que no vale en
+ninguna otra ruta.
 
 1. `POST /api/auth/login` → `Login`: la sesión queda pendiente del segundo
    factor durante 5 minutos.

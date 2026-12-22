@@ -19,6 +19,7 @@ return [
 
     'auth' => [
         'unauthenticated' => 'Sign in to continue.',
+        'widget_token' => 'The widget token is missing or wrong.',
         'second_factor_expired' => 'The sign-in has expired; enter your password again.',
         'setup_expired' => 'The setup has expired; start again.',
         'invalid_password' => 'Wrong password.',
@@ -37,6 +38,9 @@ return [
         'blob' => 'the file :sha of :repository',
         'pulls' => 'the PRs of :repository',
         'pull' => 'PR #:number of :repository',
+        'branches' => 'the branches of :repository',
+        'commit' => 'commit :sha of :repository',
+        'compare' => 'the changes in branch :branch of :repository',
     ],
 
     'validation' => [

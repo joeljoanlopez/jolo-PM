@@ -14,6 +14,12 @@ final class LoginRequired extends DomainException
         return new self(new Message('auth.unauthenticated'));
     }
 
+    /** Falta el token del widget o no es el configurado. */
+    public static function widgetToken(): self
+    {
+        return new self(new Message('auth.widget_token'));
+    }
+
     public static function setupExpired(): self
     {
         return new self(new Message('auth.setup_expired'));

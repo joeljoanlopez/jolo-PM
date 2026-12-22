@@ -21,6 +21,7 @@ return [
 
     'auth' => [
         'unauthenticated' => 'Inicia sesión para continuar.',
+        'widget_token' => 'Falta el token del widget o no es correcto.',
         'second_factor_expired' => 'El inicio de sesión ha caducado; vuelve a introducir la contraseña.',
         'setup_expired' => 'La configuración ha caducado; vuelve a empezar.',
         'invalid_password' => 'Contraseña incorrecta.',
@@ -39,6 +40,9 @@ return [
         'blob' => 'el fichero :sha de :repository',
         'pulls' => 'las PRs de :repository',
         'pull' => 'la PR #:number de :repository',
+        'branches' => 'las ramas de :repository',
+        'commit' => 'el commit :sha de :repository',
+        'compare' => 'los cambios de la rama :branch de :repository',
     ],
 
     'validation' => [
