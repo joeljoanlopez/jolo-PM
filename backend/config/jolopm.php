@@ -1,10 +1,15 @@
 <?php
 
+use App\Infrastructure\GitHub\OwnerTokens;
+
 return [
 
     'github' => [
         // Token de solo lectura (Contents + Pull requests + Metadata). Ver README.
         'token' => env('GITHUB_TOKEN', ''),
+        // Tokens de otros propietarios (E09.5). Si el formato no es válido, la app
+        // no arranca.
+        'owner_tokens' => OwnerTokens::parse((string) env('GITHUB_TOKENS', '')),
         'api_url' => env('GITHUB_API_URL', 'https://api.github.com'),
         // Webhook (E09.1). Sin secreto, la ruta no existe (404).
         'webhook_secret' => env('GITHUB_WEBHOOK_SECRET', ''),

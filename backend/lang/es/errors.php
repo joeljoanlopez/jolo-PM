@@ -10,8 +10,10 @@ return [
     'webhook_invalid_signature' => 'Falta la firma del webhook o no es válida.',
     'repository_not_accessible' => 'GitHub no encuentra :resource o el token no tiene acceso.',
     'missing_token' => 'Falta GITHUB_TOKEN: configúralo en el .env del servidor.',
+    'owner_token_missing' => 'No hay token para :owner: añádelo a GITHUB_TOKENS en el .env del servidor.',
     'connection_failed' => 'No se puede conectar con GitHub: :detail',
     'token_rejected' => 'GitHub rechaza el token (401). Revisa GITHUB_TOKEN.',
+    'owner_token_rejected' => 'GitHub rechaza el token de :owner (401). Revisa GITHUB_TOKENS.',
     'rate_limited' => 'Límite de peticiones de GitHub agotado; se reintentará en la próxima sincronización.',
     'unexpected_response' => 'GitHub ha respondido :status al leer :resource: :detail',
     // Errores guardados antes de que hubiera traducciones: ya vienen en texto.

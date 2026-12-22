@@ -10,13 +10,33 @@ use App\Infrastructure\GitHub\GitHubSourceHost;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 final class GitHubSourceHostTest extends TestCase
 {
-    private function host(string $token = 't0ken'): GitHubSourceHost
+    /** @param array<string, string> $ownerTokens */
+    private function host(string $token = 't0ken', array $ownerTokens = []): GitHubSourceHost
     {
-        return new GitHubSourceHost($this->app->make(Factory::class), $token, 'https://api.github.test');
+        return new GitHubSourceHost($this->app->make(Factory::class), $token, 'https://api.github.test', $ownerTokens);
+    }
+
+    /** @return array<string, mixed> */
+    private static function repo(string $owner, string $name): array
+    {
+        return [
+            'owner' => ['login' => $owner],
+            'name' => $name,
+            'default_branch' => 'main',
+            'private' => true,
+            'html_url' => "https://github.com/$owner/$name",
+        ];
+    }
+
+    /** @param array<string, mixed> $responses token => respuesta */
+    private static function fakeByToken(array $responses): void
+    {
+        Http::fake(fn (Request $r) => $responses[substr($r->header('Authorization')[0], strlen('Bearer '))]);
     }
 
     public function test_markdown_files_come_from_recursive_tree(): void
@@ -167,5 +187,105 @@ final class GitHubSourceHostTest extends TestCase
 
         $this->expectExceptionMessage('rate_limited');
         $this->host()->repository('o', 'r');
+    }
+
+    public function test_each_owner_uses_its_own_token_and_the_rest_the_default(): void
+    {
+        self::fakeByToken([
+            't0ken' => Http::response(self::repo('yo', 'r')),
+            'org-token' => Http::response(self::repo('Mi-Org', 'r')),
+            'num-token' => Http::response(self::repo('123', 'r')),
+        ]);
+        $host = $this->host(ownerTokens: ['mi-org' => 'org-token', '123' => 'num-token']);
+
+        $this->assertSame('yo', $host->repository('yo', 'r')->owner);
+        $this->assertSame('Mi-Org', $host->repository('Mi-Org', 'r')->owner);
+        $this->assertSame('123', $host->repository('123', 'r')->owner);
+    }
+
+    public function test_pagination_keeps_the_owner_token(): void
+    {
+        Http::fakeSequence()
+            ->push([], 200, ['Link' => '<https://api.github.test/repos/mi-org/r/pulls?page=2>; rel="next"'])
+            ->push([]);
+
+        $this->host(ownerTokens: ['mi-org' => 'org-token'])->openPullRequests('mi-org', 'r', 'main');
+
+        Http::assertSentCount(2);
+        Http::assertNotSent(fn (Request $r) => !$r->hasHeader('Authorization', 'Bearer org-token'));
+    }
+
+    public function test_branch_reads_use_the_owner_token(): void
+    {
+        Http::fake(['*' => Http::response([])]);
+        $host = $this->host(ownerTokens: ['mi-org' => 'org-token']);
+
+        $host->branches('mi-org', 'r');
+        $host->commitDate('mi-org', 'r', 'abc');
+        $host->branchFiles('mi-org', 'r', 'main', 'feature');
+
+        Http::assertSentCount(3);
+        Http::assertNotSent(fn (Request $r) => !$r->hasHeader('Authorization', 'Bearer org-token'));
+    }
+
+    public function test_accessible_repositories_merges_all_tokens_without_duplicates(): void
+    {
+        self::fakeByToken([
+            't0ken' => Http::response([self::repo('yo', 'a'), self::repo('mi-org', 'publico')]),
+            'org-token' => Http::response([self::repo('mi-org', 'publico'), self::repo('mi-org', 'privado')]),
+        ]);
+
+        $repos = $this->host(ownerTokens: ['mi-org' => 'org-token'])->accessibleRepositories();
+
+        $this->assertSame(
+            ['yo/a', 'mi-org/publico', 'mi-org/privado'],
+            array_map(fn ($r) => $r->fullName(), $repos),
+        );
+    }
+
+    public function test_a_rejected_token_does_not_affect_other_owners(): void
+    {
+        Log::spy();
+        self::fakeByToken([
+            't0ken' => Http::response([self::repo('yo', 'a')]),
+            'caducado' => Http::response(['message' => 'Bad credentials'], 401),
+        ]);
+        $host = $this->host(ownerTokens: ['mi-org' => 'caducado']);
+
+        $this->assertCount(1, $host->accessibleRepositories());
+        Log::shouldHaveReceived('warning')->once();
+
+        try {
+            $host->repository('mi-org', 'r');
+            $this->fail();
+        } catch (SourceUnavailable $e) {
+            $this->assertSame('owner_token_rejected', $e->reason->key);
+            $this->assertSame(['owner' => 'mi-org'], $e->reason->params);
+        }
+    }
+
+    public function test_accessible_repositories_fails_when_every_token_fails(): void
+    {
+        Http::fake(['*' => Http::response(['message' => 'Bad credentials'], 401)]);
+
+        $this->expectExceptionMessage('token_rejected');
+        $this->host(ownerTokens: ['mi-org' => 'caducado'])->accessibleRepositories();
+    }
+
+    public function test_owner_tokens_work_without_a_default_one(): void
+    {
+        Http::fake(['*' => Http::response([self::repo('mi-org', 'a')])]);
+        $host = $this->host('', ['mi-org' => 'org-token']);
+
+        $this->assertCount(1, $host->accessibleRepositories());
+        Http::assertSentCount(1);
+
+        try {
+            $host->repository('otro', 'r');
+            $this->fail();
+        } catch (SourceUnavailable $e) {
+            $this->assertSame('owner_token_missing', $e->reason->key);
+            $this->assertSame(['owner' => 'otro'], $e->reason->params);
+        }
     }
 }

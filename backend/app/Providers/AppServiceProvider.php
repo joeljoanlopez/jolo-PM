@@ -52,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(Http::class),
                 (string) config('jolopm.github.token'),
                 (string) config('jolopm.github.api_url'),
+                (array) config('jolopm.github.owner_tokens'),
             ),
             $app->make(ContentCache::class),
         ));
