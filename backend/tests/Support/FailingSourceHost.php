@@ -44,4 +44,19 @@ class FailingSourceHost implements SourceHost
     {
         throw SourceUnavailable::connectionFailed('timeout');
     }
+
+    public function branches(string $owner, string $name): array
+    {
+        throw SourceUnavailable::connectionFailed('timeout');
+    }
+
+    public function commitDate(string $owner, string $name, string $sha): \DateTimeImmutable
+    {
+        throw SourceUnavailable::connectionFailed('timeout');
+    }
+
+    public function branchFiles(string $owner, string $name, string $base, string $branch): array
+    {
+        throw SourceUnavailable::connectionFailed('timeout');
+    }
 }

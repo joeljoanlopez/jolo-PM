@@ -32,6 +32,23 @@ final class CachingSourceHost implements SourceHost
         return $content;
     }
 
+    /** Va a la misma caché que el contenido, con otra clave: un commit tampoco cambia. */
+    public function commitDate(string $owner, string $name, string $sha): \DateTimeImmutable
+    {
+        $key = 'commit:' . $sha;
+        $cached = $this->cache->get($key);
+        if ($cached !== null) {
+            $date = \DateTimeImmutable::createFromFormat(DATE_ATOM, $cached);
+            if ($date !== false) {
+                return $date;
+            }
+        }
+        $date = $this->inner->commitDate($owner, $name, $sha);
+        $this->cache->put($key, $date->format(DATE_ATOM));
+
+        return $date;
+    }
+
     public function repository(string $owner, string $name): RepositoryInfo
     {
         return $this->inner->repository($owner, $name);
@@ -55,5 +72,15 @@ final class CachingSourceHost implements SourceHost
     public function pullRequestFiles(string $owner, string $name, int $number): array
     {
         return $this->inner->pullRequestFiles($owner, $name, $number);
+    }
+
+    public function branches(string $owner, string $name): array
+    {
+        return $this->inner->branches($owner, $name);
+    }
+
+    public function branchFiles(string $owner, string $name, string $base, string $branch): array
+    {
+        return $this->inner->branchFiles($owner, $name, $base, $branch);
     }
 }

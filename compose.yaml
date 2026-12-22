@@ -29,6 +29,10 @@ x-backend-env: &backend-env
   GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
   GITHUB_WEBHOOK_PATH: ${GITHUB_WEBHOOK_PATH:-/api/webhooks/github}
   BLOB_TTL_DAYS: ${BLOB_TTL_DAYS:-30}
+  BRANCH_LOOKBACK_DAYS: ${BRANCH_LOOKBACK_DAYS:-14}
+  BRANCH_LIMIT: ${BRANCH_LIMIT:-10}
+  # Token del widget de Glance; vacío, la ruta /api/widgets/summary no existe.
+  WIDGET_TOKEN: ${WIDGET_TOKEN:-}
 
 x-backend: &backend
   build:

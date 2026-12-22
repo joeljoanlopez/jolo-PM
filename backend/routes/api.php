@@ -4,7 +4,9 @@ use App\Infrastructure\Http\Controllers\AuthController;
 use App\Infrastructure\Http\Controllers\GitHubWebhookController;
 use App\Infrastructure\Http\Controllers\ProjectController;
 use App\Infrastructure\Http\Controllers\RepositoryController;
+use App\Infrastructure\Http\Controllers\WidgetController;
 use App\Infrastructure\Http\Middleware\RequireAuthentication;
+use App\Infrastructure\Http\Middleware\RequireWidgetToken;
 use App\Infrastructure\Http\Middleware\VerifyCsrfToken;
 use App\Infrastructure\Http\WebhookRoute;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -31,6 +33,20 @@ Route::prefix('auth')->controller(AuthController::class)->group(function () {
 
     Route::post('/recovery-codes', 'regenerateRecoveryCodes')->middleware(RequireAuthentication::class);
 });
+
+// Widgets externos (Glance): con WIDGET_TOKEN en vez de sesión. Sin cookies
+// ni sesión: cada consulta del widget crearía una sesión nueva en la base de
+// datos, y la cookie de sesión no debe valer aquí ni al revés.
+Route::middleware(RequireWidgetToken::class)
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        VerifyCsrfToken::class,
+    ])
+    ->group(function () {
+        Route::get('/widgets/summary', [WidgetController::class, 'summary']);
+    });
 
 // Todo lo demás exige sesión iniciada (contraseña y segundo factor).
 Route::middleware(RequireAuthentication::class)->group(function () {

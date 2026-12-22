@@ -73,6 +73,69 @@ final class GitHubSourceHostTest extends TestCase
         $this->assertSame(['a.md'], array_map(fn ($f) => $f->path, $this->host()->pullRequestFiles('o', 'r', 1)));
     }
 
+    public function test_pr_head_ref_is_kept_only_for_branches_of_the_same_repo(): void
+    {
+        Http::fake(['*' => Http::response([
+            ['number' => 1, 'title' => 'A', 'html_url' => 'u1', 'head' => [
+                'sha' => 'h1', 'ref' => 'feature/a', 'repo' => ['full_name' => 'o/r'],
+            ]],
+            ['number' => 2, 'title' => 'B', 'html_url' => 'u2', 'head' => [
+                'sha' => 'h2', 'ref' => 'main', 'repo' => ['full_name' => 'fork/r'],
+            ]],
+        ])]);
+
+        $prs = $this->host()->openPullRequests('o', 'r', 'main');
+
+        $this->assertSame(['feature/a', null], array_map(fn ($p) => $p->headRef, $prs));
+    }
+
+    public function test_branches_with_their_head_commit(): void
+    {
+        Http::fake(['api.github.test/repos/o/r/branches*' => Http::response([
+            ['name' => 'main', 'commit' => ['sha' => 'a1']],
+            ['name' => 'feature/x', 'commit' => ['sha' => 'b2']],
+        ])]);
+
+        $branches = $this->host()->branches('o', 'r');
+
+        $this->assertSame(['main' => 'a1', 'feature/x' => 'b2'], array_column(
+            array_map(fn ($b) => ['n' => $b->name, 's' => $b->headSha], $branches),
+            's',
+            'n',
+        ));
+    }
+
+    public function test_commit_date_is_the_committer_date(): void
+    {
+        Http::fake(['api.github.test/repos/o/r/git/commits/abc' => Http::response([
+            'author' => ['date' => '2026-11-01T10:00:00Z'],
+            'committer' => ['date' => '2026-12-02T08:30:00Z'],
+        ])]);
+
+        $this->assertSame(
+            '2026-12-02T08:30:00+00:00',
+            $this->host()->commitDate('o', 'r', 'abc')->format(DATE_ATOM),
+        );
+    }
+
+    public function test_branch_files_come_from_the_comparison_with_the_base(): void
+    {
+        Http::fake(['api.github.test/repos/o/r/compare/*' => Http::response(['files' => [
+            ['filename' => 'docs/a.md', 'sha' => 's1', 'status' => 'modified'],
+            ['filename' => 'docs/b.md', 'sha' => null, 'status' => 'removed'],
+            ['filename' => 'docs/c.md', 'sha' => 's3', 'status' => 'added'],
+        ]])]);
+
+        $files = $this->host()->branchFiles('o', 'r', 'main', 'feature/x');
+
+        $this->assertSame(['docs/a.md' => 's1', 'docs/c.md' => 's3'], array_column(
+            array_map(fn ($f) => ['p' => $f->path, 's' => $f->sha], $files),
+            's',
+            'p',
+        ));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'compare/main...feature%2Fx'));
+    }
+
     public function test_not_found_means_not_accessible(): void
     {
         Http::fake(['*' => Http::response(['message' => 'Not Found'], 404)]);
